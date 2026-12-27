@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Wortweg" />
+  <title>Wortweg – Deutsch B1–B2</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .art-der { color: #2563EB; background: rgba(37, 99, 235, 0.12); border-color: rgba(37, 99, 235, 0.35); }
+    .art-die { color: #DC2626; background: rgba(220, 38, 38, 0.12); border-color: rgba(220, 38, 38, 0.35); }
+    .art-das { color: #059669; background: rgba(5, 150, 105, 0.12); border-color: rgba(5, 150, 105, 0.35); }
+    .art-der-solid { background: #2563EB; color: #FFFFFF; border-color: #2563EB; }
+    .art-die-solid { background: #DC2626; color: #FFFFFF; border-color: #DC2626; }
+    .art-das-solid { background: #059669; color: #FFFFFF; border-color: #059669; }
+    .art-text-der { color: #2563EB; }
+    .art-text-die { color: #DC2626; }
+    .art-text-das { color: #059669; }
+    .tab-bar { padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div id="app" class="max-w-lg mx-auto min-h-screen flex flex-col pb-20">
+    <main id="view" class="flex-1 px-4 pt-4 pb-6"></main>
+
+    <!-- Bottom Tab Bar -->
+    <nav id="tabbar" class="tab-bar fixed bottom-0 left-0 right-0 z-30 bg-[var(--card)] border-t border-[var(--border)]">
+      <div class="max-w-lg mx-auto flex items-center justify-around pt-2 px-1">
+        <button data-tab="home" class="tab-btn flex-1 flex flex-col items-center gap-0.5 py-1 text-xs font-medium"></button>
+        <button data-tab="flashcards" class="tab-btn relative flex-1 flex flex-col items-center gap-0.5 py-1 text-xs font-medium"></button>
+        <button data-tab="articles" class="tab-btn flex-1 flex flex-col items-center gap-0.5 py-1 text-xs font-medium"></button>
+        <button data-tab="grammar" class="tab-btn flex-1 flex flex-col items-center gap-0.5 py-1 text-xs font-medium"></button>
+        <button data-tab="practice" class="tab-btn flex-1 flex flex-col items-center gap-0.5 py-1 text-xs font-medium"></button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- Modal Root -->
+  <div id="modal-root" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 p-0 sm:p-4"></div>
+
+  <script>
+  (() => {
+    const STORAGE_KEY = 'wortweg_web_state_v1';
+
+    const INITIAL_VOCAB = [
+      { id:'v1', word:'Alltag', article:'der', plural:'die Alltage', pos:'Nomen', level:'B1', cat:'Alltag', ru:'повседневная жизнь, будни', exDe:'Im Alltag trinke ich morgens immer einen starken Kaffee.', exRu:'В повседневной жизни я утром всегда пью крепкий кофе.', tip:'Выражение «im Alltag» очень частое.' },
+      { id:'v2', word:'Gewohnheit', article:'die', plural:'die Gewohnheiten', pos:'Nomen', level:'B1', cat:'Alltag', ru:'привычка', exDe:'Spazieren zu gehen ist für mich eine gute Gewohnheit.', exRu:'Гулять — это для меня хорошая привычка.', tip:'Суффиксы -heit / -keit — всегда die!' },
+      { id:'v3', word:'Termin', article:'der', plural:'die Termine', pos:'Nomen', level:'B1', cat:'Alltag', ru:'встреча, запись (к врачу)', exDe:'Ich muss meinen Termin beim Zahnarzt leider verschieben.', exRu:'К сожалению, мне нужно перенести запись к стоматологу.', tip:'einen Termin vereinbaren / absagen / verschieben.' },
+      { id:'v4', word:'Nachbarschaft', article:'die', plural:'die Nachbarschaften', pos:'Nomen', level:'B1', cat:'Alltag', ru:'соседство, район', exDe:'Unsere Nachbarschaft ist sehr ruhig und freundlich.', exRu:'Наш район очень тихий и дружелюбный.', tip:'Суффикс -schaft — всегда die.' },
+      { id:'v5', word:'Verpflichtung', article:'die', plural:'die Verpflichtungen', pos:'Nomen', level:'B2', cat:'Alltag', ru:'обязательство', exDe:'Neben dem Beruf habe ich auch familiäre Verpflichtungen.', exRu:'Помимо работы у меня есть и семейные обязательства.', tip:'Суффикс -ung — всегда die!' },
+      { id:'v6', word:'erledigen', pos:'Verb', level:'B1', cat:'Alltag', ru:'уладить, сделать, выполнить', exDe:'Ich muss heute noch ein paar Einkäufe erledigen.', exRu:'Мне нужно сегодня ещё сделать пару покупок.', tip:'Очень естественный глагол вместо «machen» для дел.' },
+      { id:'v7', word:'Bewerbung', article:'die', plural:'die Bewerbungen', pos:'Nomen', level:'B1', cat:'Beruf', ru:'заявка на работу, отклик', exDe:'Sie hat ihre Bewerbung gestern abgeschickt.', exRu:'Вчера она отправила свой отклик на вакансию.', tip:'sich bewerben um (+ Akkusativ).' },
+      { id:'v8', word:'Erfahrung', article:'die', plural:'die Erfahrungen', pos:'Nomen', level:'B1', cat:'Beruf', ru:'опыт', exDe:'Ich habe drei Jahre Erfahrung im Projektmanagement.', exRu:'У меня три года опыта в управлении проектами.', tip:'Erfahrungen sammeln (набираться опыта).' },
+      { id:'v9', word:'Vorstellungsgespräch', article:'das', plural:'die Vorstellungsgespräche', pos:'Nomen', level:'B1', cat:'Beruf', ru:'собеседование', exDe:'Vor dem Vorstellungsgespräch war ich ziemlich nervös.', exRu:'Перед собеседованием я довольно сильно нервничала.', tip:'Артикль определяет последнее слово: das Gespräch.' },
+      { id:'v10', word:'Gehalt', article:'das', plural:'die Gehälter', pos:'Nomen', level:'B2', cat:'Beruf', ru:'зарплата, оклад', exDe:'Über das Gehalt sprechen wir im zweiten Gespräch.', exRu:'О зарплате мы поговорим на втором собеседовании.', tip:'das Gehalt (зарплата) vs. der Gehalt (содержание).' },
+      { id:'v11', word:'Verantwortung', article:'die', plural:'die Verantwortungen', pos:'Nomen', level:'B2', cat:'Beruf', ru:'ответственность', exDe:'Als Teamleiterin übernimmt sie viel Verantwortung.', exRu:'Как руководитель команды она берёт большую ответственность.', tip:'Verantwortung tragen / übernehmen für (+ Akk).' },
+      { id:'v12', word:'Frist', article:'die', plural:'die Fristen', pos:'Nomen', level:'B2', cat:'Beruf', ru:'срок, дедлайн', exDe:'Bitte achten Sie darauf, die Frist einzuhalten.', exRu:'Пожалуйста, проследите за соблюдением срока.', tip:'eine Frist einhalten / verpassen / verlängern.' },
+      { id:'v13', word:'zuverlässig', pos:'Adjektiv', level:'B2', cat:'Beruf', ru:'надёжный, ответственный', exDe:'Mein Kollege ist äußerst zuverlässig und pünktlich.', exRu:'Мой коллега чрезвычайно надёжный и пунктуальный.' },
+      { id:'v14', word:'Vorschlag', article:'der', plural:'die Vorschläge', pos:'Nomen', level:'B1', cat:'Kommunikation', ru:'предложение (идея)', exDe:'Dein Vorschlag klingt wirklich überzeugend.', exRu:'Твоё предложение звучит действительно убедительно.', tip:'einen Vorschlag machen — всегда der Vorschlag!' },
+      { id:'v15', word:'Meinung', article:'die', plural:'die Meinungen', pos:'Nomen', level:'B1', cat:'Kommunikation', ru:'мнение', exDe:'Meiner Meinung nach sollten wir das Problem sofort lösen.', exRu:'По моему мнению, нам стоит решить проблему сразу.', tip:'«Meiner Meinung nach» + сразу глагол (инверсия).' },
+      { id:'v16', word:'Missverständnis', article:'das', plural:'die Missverständnisse', pos:'Nomen', level:'B2', cat:'Kommunikation', ru:'недоразумение', exDe:'Das war zum Glück nur ein kleines Missverständnis.', exRu:'К счастью, это было лишь небольшое недоразумение.', tip:'Во мн.ч. двойное s: die Missverständnisse.' },
+      { id:'v17', word:'Kompromiss', article:'der', plural:'die Kompromisse', pos:'Nomen', level:'B2', cat:'Kommunikation', ru:'компромисс', exDe:'Nach langer Diskussion haben wir einen Kompromiss gefunden.', exRu:'После долгой дискуссии мы нашли компромисс.' },
+      { id:'v18', word:'überzeugen', pos:'Verb', level:'B2', cat:'Kommunikation', ru:'убеждать', exDe:'Mit guten Argumenten kannst du sie bestimmt überzeugen.', exRu:'Хорошими аргументами ты наверняка сможешь её убедить.', tip:'überzeugen (Akk) von (+ Dat).' },
+      { id:'v19', word:'betonen', pos:'Verb', level:'B2', cat:'Kommunikation', ru:'подчёркивать', exDe:'Die Chefin hat betont, wie wichtig Teamarbeit ist.', exRu:'Начальница подчеркнула, как важна командная работа.' },
+      { id:'v20', word:'Im Grunde genommen', pos:'Redemittel', level:'B2', cat:'Kommunikation', ru:'по сути дела, в сущности', exDe:'Im Grunde genommen sind wir uns ja einig.', exRu:'По сути дела, мы ведь согласны друг с другом.' },
+      { id:'v21', word:'Umwelt', article:'die', plural:'—', pos:'Nomen', level:'B1', cat:'Gesellschaft', ru:'окружающая среда', exDe:'Wir versuchen, mehr auf die Umwelt zu achten.', exRu:'Мы стараемся больше заботиться об окружающей среде.' },
+      { id:'v22', word:'Unterschied', article:'der', plural:'die Unterschiede', pos:'Nomen', level:'B1', cat:'Gesellschaft', ru:'разница, отличие', exDe:'Gibt es einen großen Unterschied zwischen den Kursen?', exRu:'Есть ли большая разница между курсами?', tip:'Unterschied zwischen (+ Dativ).' },
+      { id:'v23', word:'Einfluss', article:'der', plural:'die Einflüsse', pos:'Nomen', level:'B2', cat:'Gesellschaft', ru:'влияние', exDe:'Schlaf hat einen großen Einfluss auf unsere Konzentration.', exRu:'Сон оказывает большое влияние на концентрацию.', tip:'Einfluss haben auf (+ Akkusativ)!' },
+      { id:'v24', word:'Vorurteil', article:'das', plural:'die Vorurteile', pos:'Nomen', level:'B2', cat:'Gesellschaft', ru:'предрассудок, стереотип', exDe:'Reisen hilft dabei, eigene Vorurteile abzubauen.', exRu:'Путешествия помогают избавляться от предрассудков.' },
+      { id:'v25', word:'beeinflussen', pos:'Verb', level:'B2', cat:'Gesellschaft', ru:'влиять (на кого/что)', exDe:'Das Wetter beeinflusst oft meine Stimmung.', exRu:'Погода часто влияет на моё настроение.', tip:'Без предлога! Прямое дополнение в Akkusativ.' },
+      { id:'v26', word:'Vertrauen', article:'das', plural:'—', pos:'Nomen', level:'B1', cat:'Gefühle', ru:'доверие', exDe:'Vertrauen ist die wichtigste Basis einer Beziehung.', exRu:'Доверие — важнейшая основа отношений.', tip:'Субстантивированные глаголы — всегда das!' },
+      { id:'v27', word:'Geduld', article:'die', plural:'—', pos:'Nomen', level:'B1', cat:'Gefühle', ru:'терпение', exDe:'Beim Sprachenlernen braucht man ein bisschen Geduld.', exRu:'При изучении языков нужно немного терпения.', tip:'Частая ошибка: Geduld — женский род (die).' },
+      { id:'v28', word:'Erleichterung', article:'die', plural:'die Erleichterungen', pos:'Nomen', level:'B2', cat:'Gefühle', ru:'облегчение', exDe:'Was für eine Erleichterung, dass alles gut geklappt hat!', exRu:'Какое облегчение, что всё хорошо получилось!' },
+      { id:'v29', word:'Enttäuschung', article:'die', plural:'die Enttäuschungen', pos:'Nomen', level:'B2', cat:'Gefühle', ru:'разочарование', exDe:'Die Absage war eine große Enttäuschung für ihn.', exRu:'Отказ стал для него большим разочарованием.' },
+      { id:'v30', word:'ausgeglichen', pos:'Adjektiv', level:'B2', cat:'Gefühle', ru:'уравновешенный, спокойный', exDe:'Nach dem Yoga fühle ich mich ruhig und ausgeglichen.', exRu:'После йоги я чувствую себя спокойной и уравновешенной.' },
+      { id:'v31', word:'Ernährung', article:'die', plural:'—', pos:'Nomen', level:'B1', cat:'Gesundheit', ru:'питание', exDe:'Eine ausgewogene Ernährung gibt dir mehr Energie.', exRu:'Сбалансированное питание даёт больше энергии.' },
+      { id:'v32', word:'Gleichgewicht', article:'das', plural:'die Gleichgewichte', pos:'Nomen', level:'B2', cat:'Gesundheit', ru:'баланс, равновесие', exDe:'Es ist wichtig, ein Gleichgewicht zwischen Arbeit und Freizeit zu finden.', exRu:'Важно найти баланс между работой и отдыхом.' },
+      { id:'v33', word:'Beschwerde', article:'die', plural:'die Beschwerden', pos:'Nomen', level:'B2', cat:'Gesundheit', ru:'жалоба, симптомы', exDe:'Seit zwei Tagen habe ich starke Beschwerden im Rücken.', exRu:'Уже два дня у меня сильные боли в спине.' },
+      { id:'v34', word:'vorbeugen', pos:'Verb', level:'B2', cat:'Gesundheit', ru:'предотвращать', exDe:'Bewegung hilft dabei, Rückenschmerzen vorzubeugen.', exRu:'Движение помогает предотвратить боли в спине.', tip:'Отделяемая приставка + Dativ!' },
+      { id:'v35', word:'entspannt', pos:'Adjektiv', level:'B1', cat:'Gesundheit', ru:'расслабленный', exDe:'Unser Urlaub am Meer war total entspannt.', exRu:'Наш отпуск на море прошёл очень расслабленно.' },
+      { id:'v36', word:'Haushalt', article:'der', plural:'die Haushalte', pos:'Nomen', level:'B1', cat:'Alltag', ru:'домашнее хозяйство, быт', exDe:'Wir teilen uns den Haushalt gerecht auf.', exRu:'Мы справедливо делим домашние дела.' }
+    ];
+
+    const GRAMMAR = [
+      {
+        id:'g-kasus', title:'Kasus & Wechselpräpositionen', subRu:'Падежи и предлоги места (Wo? / Wohin?)', level:'B1', min:5,
+        sumDe:'Die neun Wechselpräpositionen (in, an, auf, über, unter, vor, hinter, neben, zwischen) stehen mit Dativ bei Position (Wo?) und mit Akkusativ bei Richtung (Wohin?).',
+        sumRu:'Девять предлогов места требуют Dativ для местоположения (где?) и Akkusativ для направления движения (куда?).',
+        rules:[
+          { l:'Wo? → Dativ', r:'der/das → dem · die → der · Pl. → den (+n)', ex:'Das Buch liegt auf dem Tisch.', ru:'Книга лежит на столе.' },
+          { l:'Wohin? → Akkusativ', r:'der → den · die → die · das → das', ex:'Ich lege das Buch auf den Tisch.', ru:'Я кладу книгу на стол.' },
+          { l:'Genitiv (B2)', r:'wegen, trotz, während, statt → des/der', ex:'Trotz des schlechten Wetters gehen wir spazieren.', ru:'Несмотря на плохую погоду, мы идём гулять.' }
+        ],
+        mistake:{ w:'Ich hänge das Bild an der Wand.', r:'Ich hänge das Bild an die Wand.', e:'hängen / legen / stellen: когда есть движение (куда?) — всегда Akkusativ!' },
+        quiz:[
+          { p:'Stell die Vase bitte auf ___ Tisch!', h:'Куда? (Wohin?) — der Tisch', opts:['dem','den','der','des'], ok:1, e:'stellen = направление → Akkusativ (der Tisch → den).' },
+          { p:'Wir treffen uns direkt vor ___ Kino.', h:'Где? (Wo?) — das Kino', opts:['das','den','dem','der'], ok:2, e:'sich treffen = место (Wo?) → Dativ (das Kino → dem).' },
+          { p:'Wegen ___ Staus sind wir zu spät gekommen.', h:'wegen требует Genitiv (der Stau)', opts:['dem','den','der','des'], ok:3, e:'wegen + Genitiv: der Stau → des Staus.' }
+        ]
+      },
+      {
+        id:'g-neb', title:'Nebensätze & Wortstellung', subRu:'Придаточные предложения и порядок слов', level:'B1', min:5,
+        sumDe:'Nach weil, obwohl, dass, damit, wenn und als steht das konjugierte Verb ganz am Ende.',
+        sumRu:'После союзов weil, obwohl, dass, damit, wenn, als спрягаемый глагол уходит в конец. Если придаточное стоит первым — сразу после запятой глагол!',
+        rules:[
+          { l:'weil / da', r:'Verb ans Ende', ex:'Ich bleibe zu Hause, weil ich müde bin.', ru:'Я остаюсь дома, потому что устала.' },
+          { l:'obwohl', r:'Verb ans Ende', ex:'Obwohl es regnet, fahren wir Rad.', ru:'Хотя идёт дождь, мы едем на велосипеде.' },
+          { l:'als vs. wenn', r:'als = 1 раз в прошлом · wenn = повтор/будущее', ex:'Als ich Kind war… / Wenn es regnet…', ru:'Когда я была ребёнком… / Если идёт дождь…' }
+        ],
+        mistake:{ w:'Obwohl ich wenig Zeit habe, ich mache Sport.', r:'Obwohl ich wenig Zeit habe, mache ich Sport.', e:'Сразу после запятой на позиции 2 обязан стоять глагол (mache ich)!' },
+        quiz:[
+          { p:'Sie lernt jeden Tag, ___ sie in Berlin arbeiten möchte.', h:'Причина («потому что»)', opts:['obwohl','weil','damit','aber'], ok:1, e:'weil выражает причину и отправляет глагол в конец.' },
+          { p:'___ ich zum ersten Mal in Hamburg war, hat es geregnet.', h:'Однократное событие в прошлом', opts:['Wenn','Als','Wann','Während'], ok:1, e:'Для одного раза в прошлом — всегда als!' },
+          { p:'Obwohl der Test schwer war, ___ alle bestanden.', h:'Порядок слов после запятой', opts:['alle haben','haben alle','alle sind','sind alle'], ok:1, e:'Verb auf Position 2: haben alle bestanden.' }
+        ]
+      },
+      {
+        id:'g-praep', title:'Verben mit Präpositionen', subRu:'Управление глаголов и da-/wo- местоимения', level:'B1', min:6,
+        sumDe:'Bei Sachen bildet man Fragen mit wo(r)+Präposition und Antworten mit da(r)+Präposition.',
+        sumRu:'Многие глаголы имеют фиксированный предлог. Для вещей: вопросы через wo(r)-, ответы через da(r)-.',
+        rules:[
+          { l:'sich freuen auf vs. über', r:'auf = будущее · über = сейчас/прошлое', ex:'Ich freue mich auf den Urlaub.', ru:'Я с нетерпением жду отпуска.' },
+          { l:'da- / wo-', r:'перед гласной -r-: daran, darauf, worüber', ex:'Worauf wartest du? — Ich warte darauf.', ru:'Чего ты ждёшь? — Я жду этого.' }
+        ],
+        mistake:{ w:'Ich warte auf es.', r:'Ich warte darauf.', e:'Для неодушевлённых вещей используем da(r)-, а не предлог + es!' },
+        quiz:[
+          { p:'Ich freue mich riesig ___ unseren Urlaub im Sommer!', h:'Будущее событие', opts:['über','auf','für','von'], ok:1, e:'sich freuen auf (+ Akk) — о том, что ещё впереди.' },
+          { p:'Das Ergebnis hängt stark ___ deiner Vorbereitung ab.', h:'зависит от', opts:['aus','an','von','mit'], ok:2, e:'abhängen von (+ Dativ).' },
+          { p:'___ interessierst du dich am meisten?', h:'sich interessieren für (вопрос к вещи)', opts:['Für was','Wofür','Für wen','Dafür'], ok:1, e:'В хорошем немецком говорят wofür!' }
+        ]
+      },
+      {
+        id:'g-k2', title:'Konjunktiv II & Höflichkeit', subRu:'Сослагательное наклонение и вежливость', level:'B2', min:5,
+        sumDe:'Konjunktiv II nutzt man für höfliche Bitten, Ratschläge (sollte), Wünsche und irreale Bedingungen.',
+        sumRu:'Konjunktiv II нужен для вежливых просьб, советов (sollte), желаний и нереальных условий («если бы…»).',
+        rules:[
+          { l:'Höfliche Bitten', r:'Könnten Sie…? / Hätten Sie…?', ex:'Könnten Sie mir bitte kurz helfen?', ru:'Не могли бы вы мне помочь?' },
+          { l:'Irreale Bedingungen', r:'Wenn + hätte/wäre, … würde + Inf.', ex:'Wenn ich mehr Zeit hätte, würde ich mehr lesen.', ru:'Если бы было больше времени, я бы больше читала.' }
+        ],
+        mistake:{ w:'Wenn ich Zeit habe, würde ich lesen.', r:'Wenn ich Zeit hätte, würde ich lesen.', e:'В обеих частях нереального условия нужен Konjunktiv II!' },
+        quiz:[
+          { p:'Wenn ich ein Auto ___, würde ich aufs Land fahren.', h:'haben в Konjunktiv II', opts:['habe','hatte','hätte','haben würde'], ok:2, e:'Короткая форма hätte (без würde).' },
+          { p:'An deiner Stelle ___ ich den Vertrag genau prüfen.', h:'Вежливый совет', opts:['würde','werde','bin','habe'], ok:0, e:'Устойчивый оборот: An deiner Stelle würde ich…' },
+          { p:'___ Sie mir das Fenster bitte kurz öffnen?', h:'Вежливая просьба', opts:['Können','Könnten','Konnten','Wollen'], ok:1, e:'Könnten Sie…? звучит мягче и вежливее.' }
+        ]
+      },
+      {
+        id:'g-pas', title:'Passiv (Vorgangspassiv)', subRu:'Страдательный залог (werden + Partizip II)', level:'B2', min:5,
+        sumDe:'Im Passiv ist die Handlung wichtiger als die Person: werden + Partizip II.',
+        sumRu:'В пассиве действие важнее исполнителя. Образуется через werden + Partizip II.',
+        rules:[
+          { l:'Präsens Passiv', r:'wird / werden + Partizip II', ex:'Die E-Mail wird sofort beantwortet.', ru:'На письмо сразу отвечают.' },
+          { l:'Präteritum Passiv', r:'wurde / wurden + Partizip II', ex:'Das Haus wurde 1998 gebaut.', ru:'Дом был построен в 1998 году.' }
+        ],
+        mistake:{ w:'Das Haus ist 1998 gebaut.', r:'Das Haus wurde 1998 gebaut.', e:'Для действия в прошлом используем wurde / wurden!' },
+        quiz:[
+          { p:'Die Straße ___ seit letzter Woche repariert.', h:'Präsens Passiv', opts:['ist','wird','wurde','hat'], ok:1, e:'Процесс идёт сейчас → wird repariert.' },
+          { p:'Dieses Projekt ___ von einem kleinen Team entwickelt.', h:'Прошлое действие', opts:['wurde','wird','würde','war'], ok:0, e:'Präteritum Passiv: wurde entwickelt.' },
+          { p:'Die Tickets müssen vor der Abfahrt ___ ___.', h:'Passiv с модальным глаголом', opts:['gekauft werden','werden gekauft','gekauft sein','kaufen werden'], ok:0, e:'В конце: Partizip II + werden.' }
+        ]
+      },
+      {
+        id:'g-rel', title:'Relativsätze (B1–B2)', subRu:'Определительные придаточные', level:'B2', min:6,
+        sumDe:'Das Relativpronomen übernimmt Genus/Numerus vom Bezugswort, aber den Kasus aus dem Relativsatz.',
+        sumRu:'Род и число — от слова в главном предложении, а падеж — по роли внутри придаточного!',
+        rules:[
+          { l:'Dativ Plural', r:'denen (НЕ den!)', ex:'Das sind die Freunde, denen ich vertraue.', ru:'Это друзья, которым я доверяю.' },
+          { l:'Genitiv (чей?)', r:'dessen (m./n.) · deren (f./Pl.)', ex:'Die Freundin, deren Bruder in München wohnt.', ru:'Подруга, чей брат живёт в Мюнхене.' }
+        ],
+        mistake:{ w:'Die Frau, dessen Mann ich kenne…', r:'Die Frau, deren Mann ich kenne…', e:'dessen/deren определяется по обладателю (die Frau → deren)!' },
+        quiz:[
+          { p:'Das ist der Kollege, ___ ich gestern geholfen habe.', h:'helfen + Dativ (der Kollege)', opts:['den','der','dem','dessen'], ok:2, e:'helfen требует Dativ → dem.' },
+          { p:'Kennst du die Leute, mit ___ Anna fährt?', h:'Dativ Plural', opts:['den','die','denen','deren'], ok:2, e:'Dativ Plural в Relativsatz — denen!' },
+          { p:'Ich habe eine Freundin, ___ Bruder in München wohnt.', h:'чей брат (die Freundin)', opts:['dessen','deren','der','die'], ok:1, e:'die Freundin (f.) → deren.' }
+        ]
+      },
+      {
+        id:'g-tempus', title:'Perfekt vs. Präteritum', subRu:'Прошедшие времена (+ сильные глаголы)', level:'B1', min:5,
+        sumDe:'Im Alltag nutzt man meist Perfekt (haben/sein + Partizip II). Bei sein, haben, Modalverben und in Texten steht meist Präteritum.',
+        sumRu:'В живой речи обычно используется Perfekt. Для sein, haben, модальных глаголов и на письме чаще звучит Präteritum.',
+        rules:[
+          { l:'Gesprochene Sprache → Perfekt', r:'haben / sein + Partizip II', ex:'Gestern habe ich meine Kollegin getroffen.', ru:'Вчера я встретила свою коллегу.' },
+          { l:'sein / haben / Modalverben', r:'war, hatte, konnte, musste, wollte', ex:'Ich hatte keine Zeit und musste absagen.', ru:'У меня не было времени, пришлось отменить.' },
+          { l:'Wichtige starke Verben', r:'gehen → ging → ist gegangen · sprechen → sprach → hat gesprochen', ex:'Wir sind lange spazieren gegangen.', ru:'Мы долго гуляли.' }
+        ],
+        mistake:{ w:'Ich habe nach Berlin gefahren.', r:'Ich bin nach Berlin gefahren.', e:'Глаголы движения (gehen, fahren, fliegen) образуют Perfekt с sein, а не с haben!' },
+        quiz:[
+          { p:'Letztes Wochenende ___ wir mit dem Zug nach Dresden gefahren.', h:'глагол движения fahren', opts:['haben','sind','waren','hatten'], ok:1, e:'fahren → sein: wir sind … gefahren.' },
+          { p:'Gestern ___ ich leider nicht zu deinem Geburtstag kommen.', h:'модальный глагол können', opts:['habe gekonnt','konnte','kann','könnte'], ok:1, e:'Для модальных глаголов в прошлом почти всегда Präteritum: konnte.' },
+          { p:'Im Meeting haben wir lange über die Strategie ___.', h:'Partizip II от sprechen', opts:['gesprecht','gesprochen','sprachen','besprochen'], ok:1, e:'sprechen → sprach → hat gesprochen.' }
+        ]
+      }
+    ];
+
+    const CLOZE = [
+      { id:'c1', b:'Können wir unseren Termin auf Donnerstag', a:'?', opts:['verschieben','verhindern','verlieren','vergessen'], ok:'verschieben', lvl:'B1', topic:'Alltag', ru:'Можем ли мы перенести нашу встречу на четверг?', e:'«einen Termin verschieben» — перенести встречу.' },
+      { id:'c2', b:'Meiner', a:'nach sollten wir das Projekt erst gründlich planen.', opts:['Gedanke','Meinung','Idee','Stimme'], ok:'Meinung', lvl:'B1', topic:'Kommunikation', ru:'По моему мнению, нам стоит сначала тщательно спланировать проект.', e:'«Meiner Meinung nach» — устойчивый оборот.' },
+      { id:'c3', b:'Ich habe mich sehr über deinen', a:'gefreut.', opts:['Vorschlag','Antwort','Hilfe','Einladung'], ok:'Vorschlag', lvl:'B1', topic:'Kommunikation', ru:'Я очень обрадовалась твоему предложению.', e:'«deinen» указывает на мужской род (der Vorschlag).' },
+      { id:'c4', b:'Leider haben wir die', a:'für die Anmeldung verpasst.', opts:['Frist','Uhr','Pause','Dauer'], ok:'Frist', lvl:'B2', topic:'Beruf', ru:'К сожалению, мы пропустили срок регистрации.', e:'«eine Frist verpassen» — пропустить дедлайн.' },
+      { id:'c5', b:'Das Wetter hat großen Einfluss', a:'meine Stimmung.', opts:['für','auf','über','an'], ok:'auf', lvl:'B2', topic:'Gesellschaft', ru:'Погода оказывает большое влияние на моё настроение.', e:'Einfluss haben auf (+ Akkusativ)!' },
+      { id:'c6', b:'Nach der Diskussion fanden beide Seiten endlich einen', a:'.', opts:['Kompromiss','Unterschied','Eindruck','Irrtum'], ok:'Kompromiss', lvl:'B2', topic:'Kommunikation', ru:'После дискуссии обе стороны наконец нашли компромисс.', e:'einen Kompromiss finden.' },
+      { id:'c7', b:'Es ist wichtig, ein gesundes', a:'zwischen Arbeit und Freizeit zu halten.', opts:['Gleichgewicht','Gewicht','Erlebnis','Ergebnis'], ok:'Gleichgewicht', lvl:'B2', topic:'Gesundheit', ru:'Важно сохранять баланс между работой и отдыхом.', e:'das Gleichgewicht = равновесие, баланс.' },
+      { id:'c8', b:'Beim Lernen einer Fremdsprache braucht man viel', a:'.', opts:['Geduld','Zufall','Absicht','Sorge'], ok:'Geduld', lvl:'B1', topic:'Gefühle', ru:'При изучении языка нужно много терпения.', e:'die Geduld = терпение.' },
+      { id:'c9', b:'Im Grunde', a:'bin ich mit deinem Plan völlig einverstanden.', opts:['genommen','gemacht','gebracht','geworden'], ok:'genommen', lvl:'B2', topic:'Kommunikation', ru:'По сути дела, я полностью согласна с твоим планом.', e:'«Im Grunde genommen» — в сущности.' },
+      { id:'c10', b:'Bewegung hilft dabei, Rückenschmerzen', a:'.', opts:['vorzubeugen','zuzuhören','anzurufen','einzuladen'], ok:'vorzubeugen', lvl:'B2', topic:'Gesundheit', ru:'Движение помогает предотвращать боли в спине.', e:'vorbeugen (+ Dativ) = предотвращать.' },
+      { id:'c11', b:'Die Chefin hat heute', a:', dass wir mehr Verantwortung übernehmen sollen.', opts:['betont','bezahlt','bedeutet','begleitet'], ok:'betont', lvl:'B2', topic:'Beruf', ru:'Начальница подчеркнула, что мы должны брать больше ответственности.', e:'betonen = подчёркивать.' },
+      { id:'c12', b:'Ich möchte dir', a:'für deine geduldige Hilfe danken.', opts:['herzlich','plötzlich','selten','kaum'], ok:'herzlich', lvl:'B1', topic:'Alltag', ru:'Я хочу сердечно поблагодарить тебя за помощь.', e:'herzlich danken — тёплая благодарность.' }
+    ];
+
+    const todayKey = () => new Date().toISOString().slice(0, 10);
+    const yesterdayKey = () => new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+
+    const loadState = () => {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const s = JSON.parse(raw);
+          if (s.stats.lastDate !== todayKey()) {
+            s.stats.today = 0;
+            if (s.stats.lastDate && s.stats.lastDate !== yesterdayKey()) s.stats.streak = 0;
+          }
+          return s;
+        }
+      } catch {}
+      return {
+        progress: {},
+        custom: [],
+        stats: { streak: 0, lastDate: '', today: 0, goal: 15, lessons: {} },
+        level: 'ALL'
+      };
+    };
+
+    let state = loadState();
+    const saveState = () => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {} };
+
+    const bump = () => {
+      const t = todayKey(), y = yesterdayKey();
+      if (state.stats.lastDate !== t) {
+        state.stats.today = 0;
+        state.stats.streak = state.stats.lastDate === y ? Math.max(1, state.stats.streak + 1) : 1;
+      } else if (state.stats.streak === 0) state.stats.streak = 1;
+      state.stats.lastDate = t;
+      state.stats.today += 1;
+      saveState();
+    };
+
+    // SM-2
+    const calcSM2 = (prev, rating, now = Date.now()) => {
+      let p = prev ? { ...prev } : { ivl: 0, ef: 2.5, reps: 0, lapses: 0, due: 0 };
+      if (rating === 0) {
+        p.reps = 0; p.ivl = 0; p.lapses += 1; p.ef = Math.max(1.3, +(p.ef - 0.2).toFixed(2));
+        p.due = now + 60000; return p;
+      }
+      if (rating === 1) {
+        p.ef = Math.max(1.3, +(p.ef - 0.15).toFixed(2));
+        p.ivl = p.reps === 0 ? 0.5 : Math.max(1, Math.round(p.ivl * 1.2 * 10) / 10);
+        p.reps += 1;
+      } else if (rating === 2) {
+        p.ivl = p.reps === 0 ? 1 : p.reps === 1 ? 4 : Math.round(p.ivl * p.ef);
+        p.reps += 1;
+      } else {
+        p.ef = Math.min(3.0, +(p.ef + 0.15).toFixed(2));
+        p.ivl = p.reps === 0 ? 4 : p.reps === 1 ? 8 : Math.round(p.ivl * p.ef * 1.3);
+        p.reps += 1;
+      }
+      p.due = now + Math.round(p.ivl * 86400000);
+      return p;
+    };
+
+    const ivlLabel = (prev, rating) => {
+      if (rating === 0) return '1 Min.';
+      const n = calcSM2(prev, rating, 0);
+      if (n.ivl < 1) return Math.round(n.ivl * 24) + ' Std.';
+      if (n.ivl === 1) return '1 Tag';
+      if (n.ivl < 30) return Math.round(n.ivl) + ' Tage';
+      return Math.max(1, Math.round(n.ivl / 30)) + ' Mon.';
+    };
+
+    const isDue = (id) => !state.progress[id] || state.progress[id].due <= Date.now();
+    const isMastered = (id) => state.progress[id] && state.progress[id].ivl >= 7 && state.progress[id].reps >= 2;
+
+    const speak = (text, slow = false) => {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'de-DE';
+      u.rate = slow ? 0.68 : 0.94;
+      window.speechSynthesis.speak(u);
+    };
+
+    // UI state
+    let tab = 'home';
+    let fcCat = 'Alle';
+    let fcFlipped = false;
+    let fcAll = false;
+    let fcIdx = 0;
+    let artIdx = 0;
+    let artMode = 'article';
+    let artSel = null;
+    let artPlSel = null;
+    let artOk = 0, artTot = 0, artStreak = 0, artRu = true;
+    let prSeg = 'cloze';
+    let clIdx = 0, clSel = null, clRu = true;
+    let dictQ = '', dictCustom = false;
+
+    const allVocab = () => [...state.custom, ...INITIAL_VOCAB];
+    const lvlVocab = () => state.level === 'ALL' ? allVocab() : allVocab().filter(v => v.isCustom || v.level === state.level);
+    const lvlGrammar = () => state.level === 'ALL' ? GRAMMAR : GRAMMAR.filter(g => g.level === state.level);
+    const lvlCloze = () => state.level === 'ALL' ? CLOZE : CLOZE.filter(c => c.level === state.level);
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+
+    const TABS = [
+      { k:'home', label:'Heute', icon:'☀️' },
+      { k:'flashcards', label:'Karten', icon:'🗂️' },
+      { k:'articles', label:'Artikel', icon:'🎨' },
+      { k:'grammar', label:'Grammatik', icon:'📘' },
+      { k:'practice', label:'Üben', icon:'✍️' }
+    ];
+
+    const renderTabs = () => {
+      const due = lvlVocab().filter(v => isDue(v.id)).length;
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const t = TABS.find(x => x.k === btn.dataset.tab);
+        const active = tab === t.k;
+        btn.className = `tab-btn relative flex-1 flex flex-col items-center gap-0.5 py-1 text-xs transition ${active ? 'text-[var(--primary)] font-bold' : 'text-[var(--muted-foreground)] font-medium'}`;
+        btn.innerHTML = `<span class="px-3 py-0.5 rounded-full ${active ? 'bg-[var(--primary)]/15' : ''} text-base leading-none">${t.icon}</span><span>${t.label}</span>${t.k==='flashcards'&&due>0?`<span class="absolute top-0 right-3 min-w-[17px] h-[17px] px-1 rounded-full bg-[var(--accent)] text-[var(--primary-foreground)] text-[10px] font-bold flex items-center justify-center">${due>99?'99+':due}</span>`:''}`;
+        btn.onclick = () => { tab = t.k; render(); window.scrollTo(0, 0); };
+      });
+    };
+
+    const speakBtns = (text, label='Anhören', slow=true) =>
+      `<div class="flex flex-wrap gap-2 justify-center">
+        <button data-speak="${esc(text)}" class="px-3 py-1.5 rounded-full bg-[var(--primary)]/15 text-[var(--primary)] text-xs font-bold hover:opacity-80">🔊 ${label}</button>
+        ${slow?`<button data-speak-slow="${esc(text)}" class="px-3 py-1.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] text-xs font-semibold hover:opacity-80">🐢 Langsam</button>`:''}
+      </div>`;
+
+    const bindSpeak = (root) => {
+      root.querySelectorAll('[data-speak]').forEach(b => b.onclick = (e) => { e.stopPropagation(); speak(b.dataset.speak, false); });
+      root.querySelectorAll('[data-speak-slow]').forEach(b => b.onclick = (e) => { e.stopPropagation(); speak(b.dataset.speakSlow, true); });
+    };
+
+    const renderHome = (el) => {
+      const lv = lvlVocab();
+      const due = lv.filter(v => isDue(v.id)).length;
+      const mastered = lv.filter(v => isMastered(v.id)).length;
+      const lg = lvlGrammar();
+      const doneLessons = Object.keys(state.stats.lessons).length;
+      const pct = Math.min(100, Math.round((state.stats.today / Math.max(1, state.stats.goal)) * 100));
+      const rem = Math.max(0, state.stats.goal - state.stats.today);
+
+      el.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex items-start justify-between">
+            <div>
+              <div class="text-xs font-extrabold tracking-widest text-[var(--primary)] uppercase">Wortweg · Deutsch</div>
+              <h1 class="text-2xl font-extrabold tracking-tight mt-0.5">Hallo! Bereit für heute?</h1>
+              <p class="text-xs text-[var(--muted-foreground)]">Шаг за шагом к уверенному B1–B2</p>
+            </div>
+            <div class="px-3 py-1.5 rounded-full bg-[var(--accent)]/15 border border-[var(--accent)]/30 text-sm font-extrabold text-[var(--accent)]">🔥 ${state.stats.streak}</div>
+          </div>
+
+          <div class="flex gap-2">
+            ${[['ALL','Alle (B1–B2)'],['B1','B1'],['B2','B2']].map(([k,l]) => `
+              <button data-lvl="${k}" class="px-3.5 py-1.5 rounded-full text-xs font-bold border transition ${state.level===k?'bg-[var(--foreground)] text-[var(--background)] border-[var(--foreground)]':'bg-[var(--card)] text-[var(--muted-foreground)] border-[var(--border)]'}">${l}</button>
+            `).join('')}
+          </div>
+
+          <div class="rounded-2xl bg-[var(--card)] border border-[var(--border)] p-5 space-y-3 shadow-sm">
+            <div class="flex items-start justify-between">
+              <div>
+                <div class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Tagesziel</div>
+                <div class="text-xl font-extrabold mt-0.5">${state.stats.today} / ${state.stats.goal} Übungen</div>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-[var(--primary)]/15 text-[var(--primary)] text-xs font-extrabold">${pct}%</span>
+            </div>
+            <div class="w-full h-2.5 rounded-full bg-[var(--primary)]/15 overflow-hidden">
+              <div class="h-full rounded-full bg-[var(--primary)] transition-all" style="width:${pct}%"></div>
+            </div>
+            <p class="text-xs text-[var(--muted-foreground)]">${rem===0?'Super gemacht! Tagesziel erreicht!':`Noch ${rem} Wiederholung${rem===1?'':'en'} bis zum Tagesziel.`}</p>
+            <div class="flex items-center gap-1.5">
+              <span class="text-[11px] font-bold text-[var(--muted-foreground)] mr-1">Ziel:</span>
+              ${[10,15,20,30].map(g => `<button data-goal="${g}" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${state.stats.goal===g?'bg-[var(--primary)]/15 text-[var(--primary)]':'bg-[var(--background)] text-[var(--muted-foreground)]'}">${g}</button>`).join('')}
+            </div>
+            <button id="go-fc" class="w-full py-3 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-bold text-sm hover:opacity-90">▶ ${due>0?`${due} fällige Karten lernen`:'Karten wiederholen'}</button>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2.5">
+            <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-3 text-center">
+              <div class="text-lg font-extrabold text-[var(--primary)]">${mastered}</div>
+              <div class="text-xs font-semibold">Gelernt</div>
+              <div class="text-[11px] text-[var(--muted-foreground)]">von ${lv.length}</div>
+            </div>
+            <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-3 text-center">
+              <div class="text-lg font-extrabold text-[var(--accent)]">${due}</div>
+              <div class="text-xs font-semibold">Fällig</div>
+              <div class="text-[11px] text-[var(--muted-foreground)]">SM-2 Plan</div>
+            </div>
+            <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-3 text-center">
+              <div class="text-lg font-extrabold text-[var(--success)]">${doneLessons}/${lg.length}</div>
+              <div class="text-xs font-semibold">Grammatik</div>
+              <div class="text-[11px] text-[var(--muted-foreground)]">Lektionen</div>
+            </div>
+          </div>
+
+          <div class="space-y-2.5">
+            <div class="text-sm font-extrabold">Lernbereiche</div>
+            <button data-nav="articles" class="w-full text-left flex items-center gap-3 rounded-2xl bg-[var(--card)] border border-[var(--border)] p-4">
+              <div class="w-10 h-10 rounded-xl flex items-center justify-center text-lg bg-blue-500/15">🎨</div>
+              <div class="flex-1 min-w-0">
+                <div class="font-bold text-sm">Artikel- & Plural-Trainer</div>
+                <div class="text-xs text-[var(--muted-foreground)]">der / die / das с цветовой памятью</div>
+              </div>
+              <span class="text-[var(--muted-foreground)]">›</span>
+            </button>
+            <button data-nav="grammar" class="w-full text-left flex items-center gap-3 rounded-2xl bg-[var(--card)] border border-[var(--border)] p-4">
+              <div class="w-10 h-10 rounded-xl flex items-center justify-center text-lg bg-amber-500/15">📘</div>
+              <div class="flex-1 min-w-0">
+                <div class="font-bold text-sm">Grammatik auffrischen</div>
+                <div class="text-xs text-[var(--muted-foreground)]">Kasus, Nebensätze, Präpositionen, Passiv</div>
+              </div>
+              <span class="text-[var(--muted-foreground)]">›</span>
+            </button>
+            <button data-nav="practice" class="w-full text-left flex items-center gap-3 rounded-2xl bg-[var(--card)] border border-[var(--border)] p-4">
+              <div class="w-10 h-10 rounded-xl flex items-center justify-center text-lg bg-emerald-500/15">✍️</div>
+              <div class="flex-1 min-w-0">
+                <div class="font-bold text-sm">Alltagssätze & Lückentexte</div>
+                <div class="text-xs text-[var(--muted-foreground)]">Живой контекст + словарь и свои слова</div>
+              </div>
+              <span class="text-[var(--muted-foreground)]">›</span>
+            </button>
+            <button id="open-add" class="w-full text-left flex items-center gap-3 rounded-2xl bg-[var(--primary)]/10 border border-[var(--primary)]/25 p-4">
+              <div class="w-10 h-10 rounded-full flex items-center justify-center text-lg bg-[var(--card)] font-bold text-[var(--primary)]">+</div>
+              <div class="flex-1 min-w-0">
+                <div class="font-bold text-sm">Eigenes Wort hinzufügen</div>
+                <div class="text-xs text-[var(--muted-foreground)]">${state.custom.length===0?'Сохраняй новые слова из разговоров и книг':`${state.custom.length} eigene Wörter gespeichert`}</div>
+              </div>
+            </button>
+          </div>
+        </div>`;
+
+      el.querySelectorAll('[data-lvl]').forEach(b => b.onclick = () => { state.level = b.dataset.lvl; saveState(); render(); });
+      el.querySelectorAll('[data-goal]').forEach(b => b.onclick = () => { state.stats.goal = Number(b.dataset.goal); saveState(); render(); });
+      el.querySelector('#go-fc').onclick = () => { tab = 'flashcards'; render(); };
+      el.querySelectorAll('[data-nav]').forEach(b => b.onclick = () => { tab = b.dataset.nav; render(); });
+      el.querySelector('#open-add').onclick = openAddWordModal;
+    };
+
+    const renderFlashcards = (el) => {
+      const cats = ['Alle','Alltag','Beruf','Kommunikation','Gesellschaft','Gefühle','Gesundheit','Eigene'];
+      const lv = lvlVocab();
+      const filtered = fcCat === 'Alle' ? lv : lv.filter(v => v.cat === fcCat);
+      const q = fcAll ? filtered : filtered.filter(v => isDue(v.id));
+      const card = q.length > 0 ? q[fcIdx % q.length] : null;
+
+      el.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h1 class="text-2xl font-extrabold">Karteikarten</h1>
+              <p class="text-xs text-[var(--muted-foreground)]">SM-2 · ${q.length} ${fcAll?'im Stapel':'heute fällig'}</p>
+            </div>
+            <button id="fc-add" class="w-9 h-9 rounded-full bg-[var(--primary)]/15 text-[var(--primary)] font-bold text-xl flex items-center justify-center">+</button>
+          </div>
+
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+            ${cats.map(c => `<button data-cat="${c}" class="whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-semibold border ${fcCat===c?'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]':'bg-[var(--card)] text-[var(--muted-foreground)] border-[var(--border)]'}">${c}</button>`).join('')}
+          </div>
+
+          ${!card ? `
+            <div class="rounded-2xl bg-[var(--card)] border border-[var(--border)] p-8 text-center space-y-3">
+              <div class="text-4xl">✅</div>
+              <div class="text-lg font-extrabold">${filtered.length===0?'Noch keine Karten hier':'Alles für heute erledigt!'}</div>
+              <p class="text-sm text-[var(--muted-foreground)]">Великолепная работа! Можешь повторить весь набор или добавить свои слова.</p>
+              ${filtered.length>0?`<button id="fc-all" class="px-4 py-2.5 rounded-xl bg-[var(--primary)]/15 text-[var(--primary)] text-sm font-bold">Alle ${filtered.length} Karten üben</button>`:`<button id="fc-add2" class="px-4 py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-bold">Eigenes Wort anlegen</button>`}
+            </div>
+          ` : `
+            <div id="fc-card" class="rounded-2xl bg-[var(--card)] border border-[var(--border)] p-5 shadow-sm cursor-pointer space-y-4">
+              <div class="flex items-center justify-between">
+                <div class="flex gap-1.5">
+                  <span class="px-2 py-0.5 rounded bg-[var(--foreground)] text-[var(--background)] text-[11px] font-bold">${card.level}</span>
+                  <span class="px-2 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)] text-[11px] font-semibold">${card.pos}</span>
+                </div>
+                <span class="text-xs text-[var(--muted-foreground)]">${card.cat}</span>
+              </div>
+
+              <div class="py-6 text-center space-y-2">
+                ${card.article ? `<span class="inline-block px-3 py-0.5 rounded-full text-sm font-extrabold border art-${card.article}">${card.article}</span>` : ''}
+                <div class="text-3xl font-extrabold tracking-tight">${esc(card.word)}</div>
+                ${card.plural ? `<div class="text-xs text-[var(--muted-foreground)]">Pl.: ${esc(card.plural)}</div>` : ''}
+                <div class="pt-2">${speakBtns(card.article ? card.article+' '+card.word : card.word, 'Wort hören')}</div>
+              </div>
+
+              ${fcFlipped ? `
+                <div class="border-t border-[var(--border)] pt-4 space-y-3">
+                  <div>
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Übersetzung</div>
+                    <div class="text-xl font-bold text-[var(--primary)]">${esc(card.ru)}</div>
+                  </div>
+                  <div class="rounded-xl bg-[var(--background)] border border-[var(--border)] p-3 space-y-1">
+                    <div class="flex items-center justify-between">
+                      <span class="text-[11px] font-bold uppercase text-[var(--muted-foreground)]">Beispiel</span>
+                      <button data-speak="${esc(card.exDe)}" class="text-xs font-bold text-[var(--primary)]">🔊</button>
+                    </div>
+                    <div class="text-sm font-semibold">${esc(card.exDe)}</div>
+                    <div class="text-xs text-[var(--muted-foreground)]">${esc(card.exRu)}</div>
+                  </div>
+                  ${card.tip ? `<div class="rounded-xl bg-[var(--accent)]/15 p-3 text-xs leading-relaxed">💡 ${esc(card.tip)}</div>` : ''}
+                </div>
+              ` : `<div class="text-center text-xs text-[var(--muted-foreground)]">↻ Tippen, um Übersetzung & Beispiel zu sehen</div>`}
+            </div>
+
+            ${!fcFlipped ? `
+              <button id="fc-reveal" class="w-full py-3.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-bold text-sm">Antwort zeigen</button>
+            ` : `
+              <div class="space-y-2">
+                <div class="text-center text-xs font-semibold text-[var(--muted-foreground)]">Wie gut wusstest du das Wort?</div>
+                <div class="grid grid-cols-4 gap-2">
+                  ${[[0,'Nochmal','bg-red-500/15 text-red-600 border-red-500/30'],[1,'Schwer','bg-amber-500/15 text-amber-700 border-amber-500/30'],[2,'Gut','bg-[var(--primary)]/15 text-[var(--primary)] border-[var(--primary)]/30'],[3,'Leicht','bg-emerald-500/15 text-emerald-600 border-emerald-500/30']].map(([r,l,cls]) => `
+                    <button data-rate="${r}" class="rounded-xl border py-2.5 px-1 text-center ${cls}">
+                      <div class="text-xs font-extrabold">${l}</div>
+                      <div class="text-[11px] opacity-80">${ivlLabel(state.progress[card.id], r)}</div>
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+            `}
+          `}
+        </div>`;
+
+      bindSpeak(el);
+      el.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { fcCat = b.dataset.cat; fcFlipped = false; fcAll = false; fcIdx = 0; render(); });
+      const add1 = el.querySelector('#fc-add'); if (add1) add1.onclick = openAddWordModal;
+      const add2 = el.querySelector('#fc-add2'); if (add2) add2.onclick = openAddWordModal;
+      const allB = el.querySelector('#fc-all'); if (allB) allB.onclick = () => { fcAll = true; fcIdx = 0; render(); };
+      const cEl = el.querySelector('#fc-card'); if (cEl) cEl.onclick = () => { fcFlipped = !fcFlipped; render(); };
+      const rev = el.querySelector('#fc-reveal'); if (rev) rev.onclick = () => { fcFlipped = true; render(); };
+      el.querySelectorAll('[data-rate]').forEach(b => b.onclick = () => {
+        const r = Number(b.dataset.rate);
+        state.progress[card.id] = calcSM2(state.progress[card.id], r);
+        bump();
+        fcFlipped = false;
+        if (fcAll) fcIdx += 1;
+        render();
+      });
+    };
+
+    const buildPluralOpts = (target, pool) => {
+      const ok = target.plural || '';
+      const set = new Set();
+      [`die ${target.word}e`, `die ${target.word}en`, `die ${target.word}er`, `die ${target.word}s`, `die ${target.word}`]
+        .filter(c => c !== ok)
+        .forEach(c => { if (set.size < 3) set.add(c); });
+      pool.forEach(it => { if (set.size < 3 && it.id !== target.id && it.plural && it.plural.startsWith('die ') && it.plural !== ok) set.add(it.plural); });
+      return [ok, ...Array.from(set).slice(0, 3)].sort((a, b) => ((a.charCodeAt(a.length-1)*7+a.length*3)%19) - ((b.charCodeAt(b.length-1)*7+b.length*3)%19));
+    };
+
+    const renderArticles = (el) => {
+      const nouns = lvlVocab().filter(v => v.article);
+      const plNouns = nouns.filter(v => v.plural && v.plural.startsWith('die '));
+      const list = artMode === 'article' ? nouns : plNouns;
+      const cur = list.length > 0 ? list[artIdx % list.length] : null;
+      const acc = artTot > 0 ? Math.round((artOk / artTot) * 100) : 0;
+      const plOpts = cur && artMode === 'plural' ? buildPluralOpts(cur, plNouns) : [];
+
+      el.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h1 class="text-2xl font-extrabold">${artMode==='article'?'Artikel-Trainer':'Plural-Trainer'}</h1>
+              <p class="text-xs text-[var(--muted-foreground)]">${artMode==='article'?'der · die · das + Pluralformen':'Множественное число существительных'}</p>
+            </div>
+            <button id="art-ru" class="px-3 py-1.5 rounded-full text-xs font-bold border ${artRu?'bg-[var(--primary)]/15 text-[var(--primary)] border-[var(--primary)]/30':'bg-[var(--card)] text-[var(--muted-foreground)] border-[var(--border)]'}">RU ${artRu?'an':'aus'}</button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[var(--card)] border border-[var(--border)]">
+            <button data-amode="article" class="py-2 rounded-lg text-xs font-bold ${artMode==='article'?'bg-[var(--primary)] text-[var(--primary-foreground)]':'text-[var(--muted-foreground)]'}">der / die / das (${nouns.length})</button>
+            <button data-amode="plural" class="py-2 rounded-lg text-xs font-bold ${artMode==='plural'?'bg-[var(--primary)] text-[var(--primary-foreground)]':'text-[var(--muted-foreground)]'}">Pluralformen (${plNouns.length})</button>
+          </div>
+
+          <div class="flex gap-2">
+            <span class="px-3 py-1 rounded-full bg-[var(--card)] border border-[var(--border)] text-xs font-bold">✅ ${artOk}/${artTot}</span>
+            <span class="px-3 py-1 rounded-full bg-[var(--card)] border border-[var(--border)] text-xs font-bold">📊 ${acc}%</span>
+            <span class="px-3 py-1 rounded-full bg-[var(--accent)]/15 text-[var(--accent)] text-xs font-bold">🔥 Serie ${artStreak}</span>
+          </div>
+
+          ${cur ? artMode === 'article' ? `
+            <div class="rounded-2xl bg-[var(--card)] border border-[var(--border)] p-6 text-center space-y-3 shadow-sm">
+              <div class="flex justify-between text-xs text-[var(--muted-foreground)]">
+                <span>${cur.level} · Nomen</span>
+                <span>${(artIdx%list.length)+1}/${list.length}</span>
+              </div>
+              <div class="py-4 space-y-2">
+                ${artSel ? `<span class="inline-block px-4 py-1 rounded-full font-extrabold text-base border art-${cur.article}">${cur.article}</span>` : `<span class="inline-block px-4 py-1 rounded-full bg-[var(--background)] text-[var(--muted-foreground)] font-bold">___</span>`}
+                <div class="text-3xl font-extrabold tracking-tight">${esc(cur.word)}</div>
+                ${(artRu || artSel) ? `<div class="text-base text-[var(--muted-foreground)]">${esc(cur.ru)}</div>` : ''}
+              </div>
+
+              ${artSel ? `
+                <div class="space-y-2.5 pt-1">
+                  <div class="inline-block px-3.5 py-1.5 rounded-full text-xs font-bold ${artSel===cur.article?'bg-emerald-500/15 text-emerald-600':'bg-red-500/15 text-red-600'}">
+                    ${artSel===cur.article?'Richtig! Genau gemerkt.':`Richtig ist: ${cur.article} ${cur.word}`}
+                  </div>
+                  ${cur.plural?`<div class="text-xs text-[var(--muted-foreground)]">Plural: <strong class="text-[var(--foreground)]">${esc(cur.plural)}</strong></div>`:''}
+                  ${speakBtns(cur.article+' '+cur.word, 'Nochmal hören')}
+                  ${cur.tip?`<div class="rounded-xl bg-[var(--accent)]/15 p-3 text-xs text-left">💡 ${esc(cur.tip)}</div>`:''}
+                </div>
+              ` : ''}
+            </div>
+
+            <div class="grid grid-cols-3 gap-2.5">
+              ${['der','die','das'].map(a => {
+                let cls = `art-${a}`;
+                if (artSel) {
+                  if (a === cur.article) cls = `art-${a}-solid`;
+                  else if (a === artSel) cls = 'bg-red-600 text-white border-red-600';
+                  else cls = `art-${a} opacity-40`;
+                }
+                return `<button data-art="${a}" ${artSel?'disabled':''} class="py-4 rounded-2xl border-2 text-center transition ${cls}">
+                  <div class="text-xl font-extrabold">${a}</div>
+                  <div class="text-[11px] opacity-80">${a==='der'?'mask.':a==='die'?'fem.':'neutr.'}</div>
+                </button>`;
+              }).join('')}
+            </div>
+
+            ${artSel ? `<button id="art-next" class="w-full py-3.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-bold text-sm">Nächstes Wort →</button>` : ''}
+          ` : `
+            <div class="rounded-2xl bg-[var(--card)] border border-[var(--border)] p-6 text-center space-y-3 shadow-sm">
+              <div class="flex justify-between text-xs text-[var(--muted-foreground)]">
+                <span>${cur.level} · Wie lautet der Plural?</span>
+                <span>${(artIdx%list.length)+1}/${list.length}</span>
+              </div>
+              <div class="py-4 space-y-2">
+                <span class="inline-block px-4 py-1 rounded-full font-extrabold text-lg border art-${cur.article}">${cur.article} ${esc(cur.word)}</span>
+                ${(artRu || artPlSel) ? `<div class="text-base text-[var(--muted-foreground)]">${esc(cur.ru)}</div>` : ''}
+              </div>
+              ${artPlSel ? `
+                <div class="space-y-2.5 pt-1">
+                  <div class="inline-block px-3.5 py-1.5 rounded-full text-xs font-bold ${artPlSel===cur.plural?'bg-emerald-500/15 text-emerald-600':'bg-red-500/15 text-red-600'}">
+                    ${artPlSel===cur.plural?`Richtig! ${cur.plural}`:`Richtig ist: ${cur.plural}`}
+                  </div>
+                  ${speakBtns(cur.article+' '+cur.word+', '+cur.plural, 'Singular & Plural')}
+                </div>
+              ` : ''}
+            </div>
+
+            <div class="space-y-2">
+              ${plOpts.map(opt => {
+                let cls = 'bg-[var(--card)] border-[var(--border)]';
+                if (artPlSel) {
+                  if (opt === cur.plural) cls = 'bg-emerald-500/15 border-emerald-500 text-emerald-600 font-extrabold';
+                  else if (opt === artPlSel) cls = 'bg-red-500/15 border-red-500 text-red-600 font-extrabold';
+                }
+                return `<button data-pl="${esc(opt)}" ${artPlSel?'disabled':''} class="w-full text-left px-4 py-3.5 rounded-xl border-2 text-sm font-semibold ${cls}">${esc(opt)}</button>`;
+              }).join('')}
+            </div>
+
+            ${artPlSel ? `<button id="art-next" class="w-full py-3.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-bold text-sm">Nächstes Wort →</button>` : ''}
+          ` : ''}
+
+          <div class="rounded-2xl bg-[var(--card)] border border-[var(--border)] p-4 text-xs space-y-1 text-[var(--muted-foreground)]">
+            <div class="font-extrabold text-[var(--foreground)] mb-1">Merkhilfe (Суффиксы)</div>
+            <div><strong class="art-text-der">der:</strong> -ling, -ismus, -ig, -or, Tage, Monate</div>
+            <div><strong class="art-text-die">die:</strong> -ung, -heit, -keit, -schaft, -tion, -tät</div>
+            <div><strong class="art-text-das">das:</strong> -chen, -lein, -ment, -um, das Lernen</div>
+          </div>
+        </div>`;
+
+      bindSpeak(el);
+      el.querySelector('#art-ru').onclick = () => { artRu = !artRu; render(); };
+      el.querySelectorAll('[data-amode]').forEach(b => b.onclick = () => {
+        if (artMode === b.dataset.amode) return;
+        artMode = b.dataset.amode; artIdx = 0; artSel = null; artPlSel = null; render();
+      });
+      el.querySelectorAll('[data-art]').forEach(b => b.onclick = () => {
+        if (artSel) return;
+        artSel = b.dataset.art;
+        artTot += 1;
+        if (artSel === cur.article) { artOk += 1; artStreak += 1; } else { artStreak = 0; }
+        bump();
+        speak(cur.article + ' ' + cur.word);
+        render();
+      });
+      el.querySelectorAll('[data-pl]').forEach(b => b.onclick = () => {
+        if (artPlSel) return;
+        artPlSel = b.dataset.pl;
+        artTot += 1;
+        if (artPlSel === cur.plural) { artOk += 1; artStreak += 1; } else { artStreak = 0; }
+        bump();
+        speak(cur.plural);
+        render();
+      });
+      const nxt = el.querySelector('#art-next'); if (nxt) nxt.onclick = () => { artSel = null; artPlSel = null; artIdx += 1; render(); };
+    };
+
+    const renderGrammar = (el) => {
+      const list = lvlGrammar();
+      const done = list.filter(g => state.stats.lessons[g.id] !== undefined).length;
+      const pct = Math.round((done / Math.max(1, list.length)) * 100);
+
+      el.innerHTML = `
+        <div class="space-y-4">
+          <div>
+            <h1 class="text-2xl font-extrabold">Grammatik</h1>
+            <p class="text-xs text-[var(--muted-foreground)]">Компактные уроки B1–B2 на русском</p>
+          </div>
+
+          <div class="rounded-2xl bg-[var(--card)] border border-[var(--border)] p-4 space-y-2">
+            <div class="flex justify-between text-xs font-bold">
+              <span>Dein Fortschritt</span>
+              <span class="text-[var(--primary)]">${done} / ${list.length} abgeschlossen</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-[var(--primary)]/15 overflow-hidden">
+              <div class="h-full rounded-full bg-[var(--primary)]" style="width:${pct}%"></div>
+            </div>
+          </div>
+
+          <div class="space-y-2.5">
+            ${list.map(g => {
+              const best = state.stats.lessons[g.id];
+              return `<button data-lesson="${g.id}" class="w-full text-left flex items-center gap-3 rounded-2xl bg-[var(--card)] border border-[var(--border)] p-4">
+                <div class="w-10 h-10 rounded-xl flex items-center justify-center text-lg ${best!==undefined?'bg-emerald-500/15':'bg-[var(--primary)]/15'}">${best!==undefined?'✅':'📘'}</div>
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center gap-2 mb-0.5">
+                    <span class="px-1.5 py-0.5 rounded bg-[var(--foreground)] text-[var(--background)] text-[10px] font-bold">${g.level}</span>
+                    <span class="text-[11px] text-[var(--muted-foreground)]">~${g.min} Min.</span>
+                    ${best!==undefined?`<span class="text-[11px] font-bold text-emerald-600">Beste: ${best}%</span>`:''}
+                  </div>
+                  <div class="font-bold text-sm">${esc(g.title)}</div>
+                  <div class="text-xs text-[var(--muted-foreground)]">${esc(g.subRu)}</div>
+                </div>
+                <span class="text-[var(--muted-foreground)]">›</span>
+              </button>`;
+            }).join('')}
+          </div>
+        </div>`;
+
+      el.querySelectorAll('[data-lesson]').forEach(b => b.onclick = () => openLessonModal(GRAMMAR.find(x => x.id === b.dataset.lesson)));
+    };
+
+    const renderPractice = (el) => {
+      const clozeList = lvlCloze();
+      const cur = clozeList[clIdx % clozeList.length];
+      const all = allVocab();
+      const dq = dictQ.trim().toLowerCase();
+      const words = all.filter(v => (!dictCustom || v.isCustom) && (!dq || v.word.toLowerCase().includes(dq) || v.ru.toLowerCase().includes(dq) || v.cat.toLowerCase().includes(dq)));
+
+      el.innerHTML = `
+        <div class="space-y-4">
+          <h1 class="text-2xl font-extrabold">Üben & Wortschatz</h1>
+
+          <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[var(--card)] border border-[var(--border)]">
+            <button data-seg="cloze" class="py-2 rounded-lg text-xs font-bold ${prSeg==='cloze'?'bg-[var(--primary)] text-[var(--primary-foreground)]':'text-[var(--muted-foreground)]'}">Lückentexte</button>
+            <button data-seg="words" class="py-2 rounded-lg text-xs font-bold ${prSeg==='words'?'bg-[var(--primary)] text-[var(--primary-foreground)]':'text-[var(--muted-foreground)]'}">Wörterbuch (${all.length})</button>
+          </div>
+
+          ${prSeg === 'cloze' ? `
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold text-[var(--muted-foreground)]">${cur.lvl} · ${cur.topic} · ${(clIdx%clozeList.length)+1}/${clozeList.length}</span>
+              <button id="cl-ru" class="px-2.5 py-1 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] font-semibold">${clRu?'RU verbergen':'RU zeigen'}</button>
+            </div>
+
+            <div class="rounded-2xl bg-[var(--card)] border border-[var(--border)] p-5 space-y-3 shadow-sm">
+              <div class="text-lg font-bold leading-relaxed">
+                ${esc(cur.b)} <span class="underline font-extrabold ${clSel?(clSel===cur.ok?'text-emerald-600':'text-[var(--primary)]'):'text-[var(--primary)]'}">${clSel?esc(clSel===cur.ok?cur.ok:cur.ok):'________'}</span>${/^[?.,]/.test(cur.a)?cur.a:' '+cur.a}
+              </div>
+              ${(clRu || clSel) ? `<div class="text-sm text-[var(--muted-foreground)]">${esc(cur.ru)}</div>` : ''}
+              ${clSel ? speakBtns(`${cur.b} ${cur.ok}${/^[?.,]/.test(cur.a)?cur.a:' '+cur.a}`, 'Satz hören') : ''}
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              ${cur.opts.map(o => {
+                let cls = 'bg-[var(--card)] border-[var(--border)]';
+                if (clSel) {
+                  if (o === cur.ok) cls = 'bg-emerald-500/15 border-emerald-500 text-emerald-600 font-extrabold';
+                  else if (o === clSel) cls = 'bg-red-500/15 border-red-500 text-red-600 font-extrabold';
+                }
+                return `<button data-cl="${esc(o)}" ${clSel?'disabled':''} class="py-3.5 px-3 rounded-xl border-2 text-sm font-semibold ${cls}">${esc(o)}</button>`;
+              }).join('')}
+            </div>
+
+            ${clSel ? `
+              <div class="rounded-xl p-4 text-xs leading-relaxed ${clSel===cur.ok?'bg-emerald-500/15':'bg-[var(--accent)]/15'}">
+                <div class="font-extrabold mb-1">${clSel===cur.ok?'Super! Das klingt sehr natürlich.':`Richtig ist: „${cur.ok}“`}</div>
+                <div>${esc(cur.e)}</div>
+              </div>
+              <button id="cl-next" class="w-full py-3.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-bold text-sm">Nächster Satz →</button>
+            ` : ''}
+          ` : `
+            <div class="flex gap-2">
+              <input id="dict-search" value="${esc(dictQ)}" placeholder="Wort oder Übersetzung suchen…" class="flex-1 px-3.5 py-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)] text-sm outline-none" />
+              <button id="dict-add" class="w-11 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-bold text-xl">+</button>
+            </div>
+            <div class="flex gap-2">
+              <button id="f-all" class="px-3 py-1 rounded-full text-xs font-bold border ${!dictCustom?'bg-[var(--foreground)] text-[var(--background)] border-[var(--foreground)]':'bg-[var(--card)] text-[var(--muted-foreground)] border-[var(--border)]'}">Alle (${all.length})</button>
+              <button id="f-cus" class="px-3 py-1 rounded-full text-xs font-bold border ${dictCustom?'bg-[var(--foreground)] text-[var(--background)] border-[var(--foreground)]':'bg-[var(--card)] text-[var(--muted-foreground)] border-[var(--border)]'}">Eigene (${state.custom.length})</button>
+            </div>
+            <div class="space-y-2">
+              ${words.length===0?`<div class="text-center text-sm text-[var(--muted-foreground)] py-8">Keine Treffer gefunden.</div>`:words.map(w => `
+                <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-3 flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="font-bold text-sm flex items-center gap-1.5 flex-wrap">
+                      ${w.article?`<span class="art-text-${w.article} font-extrabold">${w.article}</span>`:''}
+                      <span>${esc(w.word)}</span>
+                      ${w.isCustom?`<span class="px-1.5 py-0.5 rounded bg-[var(--accent)]/15 text-[var(--accent)] text-[10px] font-bold">Eigenes</span>`:''}
+                    </div>
+                    <div class="text-xs text-[var(--muted-foreground)]">${esc(w.ru)}</div>
+                    ${w.plural?`<div class="text-[11px] text-[var(--muted-foreground)]">Pl.: ${esc(w.plural)}</div>`:''}
+                  </div>
+                  <div class="flex gap-1.5 shrink-0">
+                    <button data-speak="${esc(w.article?w.article+' '+w.word:w.word)}" class="w-8 h-8 rounded-full bg-[var(--primary)]/15 text-[var(--primary)] text-xs">🔊</button>
+                    ${w.isCustom?`<button data-del="${w.id}" class="w-8 h-8 rounded-full bg-red-500/15 text-red-600 text-xs">🗑</button>`:''}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          `}
+        </div>`;
+
+      bindSpeak(el);
+      el.querySelectorAll('[data-seg]').forEach(b => b.onclick = () => { prSeg = b.dataset.seg; render(); });
+      const clRuB = el.querySelector('#cl-ru'); if (clRuB) clRuB.onclick = () => { clRu = !clRu; render(); };
+      el.querySelectorAll('[data-cl]').forEach(b => b.onclick = () => { if (clSel) return; clSel = b.dataset.cl; bump(); render(); });
+      const clN = el.querySelector('#cl-next'); if (clN) clN.onclick = () => { clSel = null; clIdx += 1; render(); };
+      const ds = el.querySelector('#dict-search'); if (ds) ds.oninput = (e) => { dictQ = e.target.value; const pos = e.target.selectionStart; render(); const n = document.querySelector('#dict-search'); if(n){ n.focus(); n.setSelectionRange(pos, pos); } };
+      const da = el.querySelector('#dict-add'); if (da) da.onclick = openAddWordModal;
+      const fa = el.querySelector('#f-all'); if (fa) fa.onclick = () => { dictCustom = false; render(); };
+      const fc = el.querySelector('#f-cus'); if (fc) fc.onclick = () => { dictCustom = true; render(); };
+      el.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
+        state.custom = state.custom.filter(x => x.id !== b.dataset.del);
+        delete state.progress[b.dataset.del];
+        saveState();
+        render();
+      });
+    };
+
+    const closeModal = () => {
+      const m = document.getElementById('modal-root');
+      m.classList.add('hidden');
+      m.innerHTML = '';
+    };
+
+    const openLessonModal = (lesson) => {
+      const m = document.getElementById('modal-root');
+      let mode = 'learn', qi = 0, picked = null, score = 0;
+
+      const draw = () => {
+        m.classList.remove('hidden');
+        m.innerHTML = `
+          <div class="w-full max-w-lg max-h-[88vh] flex flex-col rounded-t-2xl sm:rounded-2xl bg-[var(--background)] border border-[var(--border)] overflow-hidden">
+            <div class="flex items-center gap-3 px-4 py-3 bg-[var(--card)] border-b border-[var(--border)]">
+              <button id="m-close" class="w-8 h-8 rounded-full bg-[var(--background)] text-sm font-bold">✕</button>
+              <div class="flex-1 min-w-0">
+                <div class="font-extrabold text-sm truncate">${esc(lesson.title)}</div>
+                <div class="text-[11px] text-[var(--muted-foreground)]">${lesson.level} · ${mode==='learn'?'Erklärung':mode==='quiz'?`Übung ${qi+1}/${lesson.quiz.length}`:'Ergebnis'}</div>
+              </div>
+            </div>
+            <div class="overflow-y-auto p-4 space-y-3 flex-1">
+              ${mode === 'learn' ? `
+                <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 space-y-2 text-sm">
+                  <div class="font-semibold">${esc(lesson.sumDe)}</div>
+                  <div class="border-t border-[var(--border)] pt-2 text-[var(--muted-foreground)]">${esc(lesson.sumRu)}</div>
+                </div>
+                ${lesson.rules.map(r => `
+                  <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-3.5 space-y-1.5">
+                    <div class="text-xs font-extrabold text-[var(--primary)]">${esc(r.l)}</div>
+                    <div class="text-xs text-[var(--muted-foreground)]">${esc(r.r)}</div>
+                    <div class="rounded-lg bg-[var(--background)] p-2.5 flex items-center justify-between gap-2">
+                      <div>
+                        <div class="text-xs font-bold">${esc(r.ex)}</div>
+                        <div class="text-[11px] text-[var(--muted-foreground)]">${esc(r.ru)}</div>
+                      </div>
+                      <button data-speak="${esc(r.ex)}" class="text-xs px-2 py-1 rounded-full bg-[var(--primary)]/15 text-[var(--primary)]">🔊</button>
+                    </div>
+                  </div>
+                `).join('')}
+                <div class="rounded-xl bg-[var(--accent)]/15 border border-[var(--accent)]/30 p-3.5 text-xs space-y-1">
+                  <div class="font-extrabold text-[var(--accent)]">⚠️ Typischer Fehler</div>
+                  <div class="text-red-600 line-through">✗ ${esc(lesson.mistake.w)}</div>
+                  <div class="text-emerald-600 font-bold">✓ ${esc(lesson.mistake.r)}</div>
+                  <div>${esc(lesson.mistake.e)}</div>
+                </div>
+                <button id="l-start" class="w-full py-3 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-bold text-sm">Übung starten (${lesson.quiz.length} Fragen) →</button>
+              ` : mode === 'quiz' ? (() => {
+                const ex = lesson.quiz[qi];
+                return `
+                  <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-5 space-y-2">
+                    <div class="text-lg font-bold">${esc(ex.p)}</div>
+                    <div class="text-xs text-[var(--muted-foreground)]">${esc(ex.h)}</div>
+                  </div>
+                  <div class="space-y-2">
+                    ${ex.opts.map((o, i) => {
+                      let cls = 'bg-[var(--card)] border-[var(--border)]';
+                      if (picked !== null) {
+                        if (i === ex.ok) cls = 'bg-emerald-500/15 border-emerald-500 text-emerald-600 font-extrabold';
+                        else if (i === picked) cls = 'bg-red-500/15 border-red-500 text-red-600 font-extrabold';
+                      }
+                      return `<button data-qopt="${i}" ${picked!==null?'disabled':''} class="w-full text-left px-4 py-3 rounded-xl border-2 text-sm font-semibold ${cls}">${esc(o)}</button>`;
+                    }).join('')}
+                  </div>
+                  ${picked !== null ? `
+                    <div class="rounded-xl p-3.5 text-xs ${picked===ex.ok?'bg-emerald-500/15':'bg-[var(--accent)]/15'}">
+                      <div class="font-extrabold mb-1">${picked===ex.ok?'Richtig!':'Fast! Мерке:'}</div>
+                      <div>${esc(ex.e)}</div>
+                    </div>
+                    <button id="q-next" class="w-full py-3 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-bold text-sm">${qi+1<lesson.quiz.length?'Nächste Frage →':'Ergebnis ansehen'}</button>
+                  ` : ''}
+                `;
+              })() : `
+                <div class="rounded-2xl bg-[var(--card)] border border-[var(--border)] p-6 text-center space-y-3">
+                  <div class="text-4xl">🏆</div>
+                  <div class="text-xl font-extrabold">Lektion abgeschlossen!</div>
+                  <div class="text-base font-bold text-[var(--primary)]">${score} / ${lesson.quiz.length} richtig (${Math.round(score/lesson.quiz.length*100)}%)</div>
+                  <button id="l-done" class="w-full py-3 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-bold text-sm">Zurück zur Übersicht</button>
+                </div>
+              `}
+            </div>
+          </div>`;
+
+        bindSpeak(m);
+        m.querySelector('#m-close').onclick = closeModal;
+        const ls = m.querySelector('#l-start'); if (ls) ls.onclick = () => { mode = 'quiz'; qi = 0; picked = null; score = 0; draw(); };
+        m.querySelectorAll('[data-qopt]').forEach(b => b.onclick = () => {
+          picked = Number(b.dataset.qopt);
+          if (picked === lesson.quiz[qi].ok) score += 1;
+          draw();
+        });
+        const qn = m.querySelector('#q-next'); if (qn) qn.onclick = () => {
+          if (qi + 1 < lesson.quiz.length) { qi += 1; picked = null; }
+          else {
+            const pct = Math.round((score / lesson.quiz.length) * 100);
+            const prev = state.stats.lessons[lesson.id] ?? 0;
+            state.stats.lessons[lesson.id] = Math.max(prev, pct);
+            bump();
+            mode = 'done';
+          }
+          draw();
+        };
+        const ld = m.querySelector('#l-done'); if (ld) ld.onclick = () => { closeModal(); render(); };
+      };
+      draw();
+    };
+
+    const openAddWordModal = () => {
+      const m = document.getElementById('modal-root');
+      m.classList.remove('hidden');
+      m.innerHTML = `
+        <div class="w-full max-w-lg max-h-[90vh] flex flex-col rounded-t-2xl sm:rounded-2xl bg-[var(--background)] border border-[var(--border)] overflow-hidden">
+          <div class="flex items-center justify-between px-4 py-3 bg-[var(--card)] border-b border-[var(--border)]">
+            <button id="aw-cancel" class="text-sm text-[var(--muted-foreground)] font-semibold">Abbrechen</button>
+            <div class="font-extrabold text-sm">Eigenes Wort</div>
+            <button id="aw-save" class="text-sm text-[var(--primary)] font-extrabold">Speichern</button>
+          </div>
+          <div class="overflow-y-auto p-4 space-y-3 text-sm">
+            <div id="aw-err" class="hidden rounded-lg bg-red-500/15 text-red-600 p-2.5 text-xs font-bold"></div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="text-xs font-semibold text-[var(--muted-foreground)]">Wortart</label>
+                <select id="aw-pos" class="mt-1 w-full px-3 py-2 rounded-xl bg-[var(--card)] border border-[var(--border)]">
+                  <option>Nomen</option><option>Verb</option><option>Adjektiv</option><option>Redemittel</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-xs font-semibold text-[var(--muted-foreground)]">Artikel</label>
+                <select id="aw-art" class="mt-1 w-full px-3 py-2 rounded-xl bg-[var(--card)] border border-[var(--border)]">
+                  <option value="der">der</option><option value="die">die</option><option value="das">das</option><option value="">ohne</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-[var(--muted-foreground)]">Deutsches Wort *</label>
+              <input id="aw-word" placeholder="z. B. Entscheidung" class="mt-1 w-full px-3 py-2 rounded-xl bg-[var(--card)] border border-[var(--border)]" />
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-[var(--muted-foreground)]">Plural (optional)</label>
+              <input id="aw-pl" placeholder="z. B. die Entscheidungen" class="mt-1 w-full px-3 py-2 rounded-xl bg-[var(--card)] border border-[var(--border)]" />
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-[var(--muted-foreground)]">Übersetzung (Russisch) *</label>
+              <input id="aw-ru" placeholder="например: решение" class="mt-1 w-full px-3 py-2 rounded-xl bg-[var(--card)] border border-[var(--border)]" />
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-[var(--muted-foreground)]">Beispielsatz (optional)</label>
+              <input id="aw-ex" placeholder="Das war eine gute Entscheidung." class="mt-1 w-full px-3 py-2 rounded-xl bg-[var(--card)] border border-[var(--border)]" />
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-[var(--muted-foreground)]">Übersetzung des Beispiels (optional)</label>
+              <input id="aw-exru" placeholder="Это было хорошее решение." class="mt-1 w-full px-3 py-2 rounded-xl bg-[var(--card)] border border-[var(--border)]" />
+            </div>
+          </div>
+        </div>`;
+
+      m.querySelector('#aw-cancel').onclick = closeModal;
+      m.querySelector('#aw-save').onclick = () => {
+        const word = m.querySelector('#aw-word').value.trim();
+        const ru = m.querySelector('#aw-ru').value.trim();
+        const pos = m.querySelector('#aw-pos').value;
+        const art = pos === 'Nomen' ? (m.querySelector('#aw-art').value || undefined) : undefined;
+        const err = m.querySelector('#aw-err');
+        if (!word || !ru) {
+          err.textContent = 'Bitte gib ein deutsches Wort und die russische Übersetzung ein.';
+          err.classList.remove('hidden');
+          return;
+        }
+        state.custom.unshift({
+          id: 'custom-' + Date.now(),
+          word, article: art,
+          plural: pos === 'Nomen' ? m.querySelector('#aw-pl').value.trim() || undefined : undefined,
+          pos, level: 'B1', cat: 'Eigene', ru,
+          exDe: m.querySelector('#aw-ex').value.trim() || `Ich lerne heute „${art ? art+' '+word : word}“.`,
+          exRu: m.querySelector('#aw-exru').value.trim() || `Я сегодня учу «${ru}».`,
+          isCustom: true
+        });
+        saveState();
+        closeModal();
+        render();
+      };
+    };
+
+    const render = () => {
+      const view = document.getElementById('view');
+      if (tab === 'home') renderHome(view);
+      else if (tab === 'flashcards') renderFlashcards(view);
+      else if (tab === 'articles') renderArticles(view);
+      else if (tab === 'grammar') renderGrammar(view);
+      else renderPractice(view);
+      renderTabs();
+    };
+
+    render();
+  })();
+  </script>
+</body>
+</html>
